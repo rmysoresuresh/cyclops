@@ -20,6 +20,9 @@ const (
 // CycleSettings are configuration options to control how nodes are cycled
 // +k8s:openapi-gen=true
 type CycleSettings struct {
+	// WaitForVolumeRelease waits for provider-managed volumes to be released after drain.
+	// +optional
+	WaitForVolumeRelease bool `json:"waitForVolumeRelease,omitempty"`
 	// Method describes the type of cycle operation to use.
 	// +kubebuilder:validation:Enum=Drain;Wait
 	Method CycleNodeRequestMethod `json:"method"`

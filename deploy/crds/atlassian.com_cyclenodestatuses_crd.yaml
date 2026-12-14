@@ -109,6 +109,10 @@ spec:
                     - Drain
                     - Wait
                     type: string
+                  waitForVolumeRelease:
+                    description: WaitForVolumeRelease waits for provider-managed volumes
+                      to be released after drain.
+                    type: boolean
                 required:
                 - method
                 type: object

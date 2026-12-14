@@ -1,11 +1,20 @@
 package cloudprovider
 
+import (
+	"context"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/client-go/kubernetes"
+)
+
 // CloudProvider provides an interface to interact with a cloud provider, e.g. AWS, GCP etc.
 type CloudProvider interface {
 	Name() string
 	InstancesExist([]string) (map[string]interface{}, error)
 	GetNodeGroups([]string) (NodeGroups, error)
 	TerminateInstance(string) error
+	// VolumesReleased checks whether the provider's volumes have been released from the node.
+	VolumesReleased(context.Context, *corev1.Node, kubernetes.Interface) (bool, error)
 }
 
 // NodeGroups provides an interface to interact with a list of `node groups` in a cloud provider

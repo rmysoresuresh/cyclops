@@ -57,7 +57,6 @@ var (
 	cnsRemovingLabelsPodsRequeue = app.Flag("cns-removing-labels-pods-requeue", "RequeueAfter used while removing labels from pods on the cycling node").Default("1s").Duration()
 	cnsDrainingRetryRequeue      = app.Flag("cns-draining-retry-requeue", "RequeueAfter used when the apiserver returns 429 TooManyRequests (PDB-blocked) during drain").Default("15s").Duration()
 	cnsDrainingPodsRequeue       = app.Flag("cns-draining-pods-requeue", "RequeueAfter used while waiting for the in-flight drain to finish").Default("30s").Duration()
-	cnsWaitForEBSVolumeRelease   = app.Flag("cns-wait-for-ebs-volume-release", "Wait for source-node EBS CSI volumes to be unmounted and detached after draining").Bool()
 
 	nodeControllerReconcileConcurrency = app.Flag("node-controller-reconcile-concurrency", "Maximum number of concurrent node controller reconciles").Default("1").Int()
 	nodeControllerRequeueAfter         = app.Flag("node-controller-requeue-after", "How often the node controller rechecks annotated nodes that are still covered by an active CNR").Default("5m").Duration()
@@ -142,7 +141,6 @@ func main() {
 			RemovingLabelsPodsRequeue:        *cnsRemovingLabelsPodsRequeue,
 			DrainingRetryRequeue:             *cnsDrainingRetryRequeue,
 			DrainingPodsRequeue:              *cnsDrainingPodsRequeue,
-			WaitForEBSVolumeRelease:          *cnsWaitForEBSVolumeRelease,
 		},
 		NodeOptions: nodecontroller.Options{
 			ReconcileConcurrency: *nodeControllerReconcileConcurrency,

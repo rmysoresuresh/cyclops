@@ -164,7 +164,7 @@ func (t *CycleNodeStatusTransitioner) transitionDraining() (reconcile.Result, er
 	}
 	// No serious errors were encountered. If we're done, move on.
 	if finished {
-		if t.options.WaitForEBSVolumeRelease {
+		if t.cycleNodeStatus.Spec.CycleSettings.WaitForVolumeRelease {
 			return t.transitionObject(v1.CycleNodeStatusWaitingForVolumeRelease)
 		}
 		return t.transitionObject(v1.CycleNodeStatusDeletingNode)
@@ -185,7 +185,7 @@ func (t *CycleNodeStatusTransitioner) transitionDraining() (reconcile.Result, er
 // transitionDeleting transitions any CycleNodeStatuses in the Deleting phase to the Terminating phase
 // It will delete the node out of the Kubernetes API and remove the finalizer.
 func (t *CycleNodeStatusTransitioner) transitionDeleting() (reconcile.Result, error) {
-	if t.options.WaitForEBSVolumeRelease {
+	if t.cycleNodeStatus.Spec.CycleSettings.WaitForVolumeRelease {
 		if _, err := t.verifySourceNode(); err != nil {
 			return reconcile.Result{}, err
 		}

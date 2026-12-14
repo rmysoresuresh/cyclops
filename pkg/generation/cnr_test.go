@@ -43,8 +43,9 @@ func TestApplyCNR(t *testing.T) {
 	nodeGroup.Spec.NodeGroupName = "system.nodegroup"
 	nodeGroup.Spec.NodeSelector = *selector
 	nodeGroup.Spec.CycleSettings = atlassianv1.CycleSettings{
-		Method:      "Drain",
-		Concurrency: 1,
+		Method:               "Drain",
+		Concurrency:          1,
+		WaitForVolumeRelease: true,
 	}
 	var ingressGroup atlassianv1.NodeGroup
 	ingressGroup.Name = "ingress"

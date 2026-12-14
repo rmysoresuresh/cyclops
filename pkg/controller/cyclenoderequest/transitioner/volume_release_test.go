@@ -12,6 +12,17 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
+func TestVolumeReleaseSettingPropagatesToChild(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		request := &v1.CycleNodeRequest{
+			Spec: v1.CycleNodeRequestSpec{CycleSettings: v1.CycleSettings{WaitForVolumeRelease: enabled}},
+		}
+		transitioner := &CycleNodeRequestTransitioner{cycleNodeRequest: request}
+		child := transitioner.makeCycleNodeStatusForNode("node")
+		require.Equal(t, enabled, child.Spec.CycleSettings.WaitForVolumeRelease)
+	}
+}
+
 func TestWaitingForVolumeReleaseOccupiesTheSingleCycleSlot(t *testing.T) {
 	request := &v1.CycleNodeRequest{
 		ObjectMeta: metav1.ObjectMeta{Name: "cycle", Namespace: "kube-system"},

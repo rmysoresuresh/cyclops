@@ -6,6 +6,7 @@ import (
 	"time"
 
 	v1 "github.com/atlassian-labs/cyclops/pkg/apis/atlassian/v1"
+	"github.com/atlassian-labs/cyclops/pkg/cloudprovider/aws"
 	"github.com/atlassian-labs/cyclops/pkg/controller"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
@@ -35,7 +36,7 @@ func TestPostDrainVolumeReleaseReplay(t *testing.T) {
 		oldObjects = append(oldObjects, &storagev1.VolumeAttachment{
 			ObjectMeta: metav1.ObjectMeta{Name: "old-" + volume},
 			Spec: storagev1.VolumeAttachmentSpec{
-				NodeName: oldNode.Name, Attacher: ebsCSIDriver,
+				NodeName: oldNode.Name, Attacher: "ebs.csi.aws.com",
 				Source: storagev1.VolumeAttachmentSource{PersistentVolumeName: &pv},
 			},
 			Status: storagev1.VolumeAttachmentStatus{Attached: true},
@@ -45,6 +46,7 @@ func TestPostDrainVolumeReleaseReplay(t *testing.T) {
 	deadline := metav1.NewTime(time.Now().Add(time.Hour))
 	child := &v1.CycleNodeStatus{
 		ObjectMeta: metav1.ObjectMeta{Name: "volume-release-replay", Namespace: "kube-system"},
+		Spec:       v1.CycleNodeStatusSpec{CycleSettings: v1.CycleSettings{WaitForVolumeRelease: true}},
 		Status: v1.CycleNodeStatusStatus{
 			Phase:            v1.CycleNodeStatusDrainingPods,
 			CurrentNode:      v1.CycleNodeRequestNode{Name: oldNode.Name, ProviderID: oldNode.Spec.ProviderID},
@@ -58,8 +60,8 @@ func TestPostDrainVolumeReleaseReplay(t *testing.T) {
 		WithIndex(&corev1.Pod{}, "spec.nodeName", func(obj client.Object) []string {
 			return []string{obj.(*corev1.Pod).Spec.NodeName}
 		}).Build()
-	rm := &controller.ResourceManager{Client: kube, RawClient: raw}
-	options := Options{WaitForEBSVolumeRelease: true, DrainingPodsRequeue: time.Second}
+	rm := &controller.ResourceManager{Client: kube, RawClient: raw, CloudProvider: aws.NewGenericCloudProvider(nil, nil)}
+	options := Options{DrainingPodsRequeue: time.Second}
 	source := raw.CoreV1().Nodes()
 	attachments := raw.StorageV1().VolumeAttachments()
 	nodeDeleted := false
@@ -118,7 +120,7 @@ func TestPostDrainVolumeReleaseReplay(t *testing.T) {
 		_, err = attachments.Create(ctx, &storagev1.VolumeAttachment{
 			ObjectMeta: metav1.ObjectMeta{Name: "new-" + volume},
 			Spec: storagev1.VolumeAttachmentSpec{
-				NodeName: "new-node", Attacher: ebsCSIDriver,
+				NodeName: "new-node", Attacher: "ebs.csi.aws.com",
 				Source: storagev1.VolumeAttachmentSource{PersistentVolumeName: &pv},
 			},
 			Status: storagev1.VolumeAttachmentStatus{Attached: true},

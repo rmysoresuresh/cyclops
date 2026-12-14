@@ -3,7 +3,6 @@ package transitioner
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	v1 "github.com/atlassian-labs/cyclops/pkg/apis/atlassian/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -11,7 +10,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
-const ebsCSIDriver = "ebs.csi.aws.com"
 const volumeReleaseBlockedMessage = "volume release deadline reached; leaving the source node cordoned"
 
 func (t *CycleNodeStatusTransitioner) verifySourceNode() (*corev1.Node, error) {
@@ -33,27 +31,18 @@ func (t *CycleNodeStatusTransitioner) transitionWaitingForVolumeRelease() (recon
 	}
 
 	ctx := context.TODO()
-	source := t.cycleNodeStatus.Status.CurrentNode
 	node, err := t.verifySourceNode()
 	if err != nil {
 		return reconcile.Result{}, err
 	}
 
 	wait := reconcile.Result{RequeueAfter: t.options.DrainingPodsRequeue}
-	for _, volume := range node.Status.VolumesInUse {
-		if strings.HasPrefix(string(volume), "kubernetes.io/csi/"+ebsCSIDriver+"^") {
-			return wait, nil
-		}
-	}
-
-	attachments, err := t.rm.RawClient.StorageV1().VolumeAttachments().List(ctx, metav1.ListOptions{})
+	released, err := t.rm.CloudProvider.VolumesReleased(ctx, node, t.rm.RawClient)
 	if err != nil {
 		return reconcile.Result{}, err
 	}
-	for _, attachment := range attachments.Items {
-		if attachment.Spec.Attacher == ebsCSIDriver && attachment.Spec.NodeName == source.Name {
-			return wait, nil
-		}
+	if !released {
+		return wait, nil
 	}
 
 	if t.timedOut() {

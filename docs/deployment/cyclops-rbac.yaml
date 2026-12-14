@@ -38,6 +38,12 @@ rules:
   - get
   - delete
 - apiGroups:
+  - storage.k8s.io
+  resources:
+  - volumeattachments
+  verbs:
+  - list
+- apiGroups:
   - "apps"
   resources:
   - daemonsets

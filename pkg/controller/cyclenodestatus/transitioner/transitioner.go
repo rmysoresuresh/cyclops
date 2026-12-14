@@ -62,9 +62,6 @@ type Options struct {
 	// DrainingPodsRequeue is the RequeueAfter used while waiting for the
 	// in-flight drain to finish.
 	DrainingPodsRequeue time.Duration
-
-	// WaitForEBSVolumeRelease enables the post-drain EBS CSI volume check.
-	WaitForEBSVolumeRelease bool
 }
 
 // Run runs the CycleNodeStatusTransitioner and returns a reconcile result and an error

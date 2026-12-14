@@ -7,6 +7,7 @@ import (
 	"time"
 
 	v1 "github.com/atlassian-labs/cyclops/pkg/apis/atlassian/v1"
+	"github.com/atlassian-labs/cyclops/pkg/cloudprovider/aws"
 	"github.com/atlassian-labs/cyclops/pkg/controller"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
@@ -46,7 +47,7 @@ func TestPostDrainEBSVolumeRelease(t *testing.T) {
 			}
 			attachment := &storagev1.VolumeAttachment{
 				ObjectMeta: metav1.ObjectMeta{Name: "csi-fixture"},
-				Spec:       storagev1.VolumeAttachmentSpec{Attacher: ebsCSIDriver, NodeName: "replacement"},
+				Spec:       storagev1.VolumeAttachmentSpec{Attacher: "ebs.csi.aws.com", NodeName: "replacement"},
 			}
 			if tc.attached {
 				attachment.Spec.NodeName = node.Name
@@ -64,6 +65,7 @@ func TestPostDrainEBSVolumeRelease(t *testing.T) {
 			}
 			child := &v1.CycleNodeStatus{
 				ObjectMeta: metav1.ObjectMeta{Name: "cycle", Namespace: "kube-system"},
+				Spec:       v1.CycleNodeStatusSpec{CycleSettings: v1.CycleSettings{WaitForVolumeRelease: true}},
 				Status: v1.CycleNodeStatusStatus{
 					CurrentNode:      v1.CycleNodeRequestNode{Name: node.Name, ProviderID: node.Spec.ProviderID},
 					Phase:            v1.CycleNodeStatusDrainingPods,
@@ -78,8 +80,8 @@ func TestPostDrainEBSVolumeRelease(t *testing.T) {
 				WithIndex(&corev1.Pod{}, "spec.nodeName", func(obj client.Object) []string {
 					return []string{obj.(*corev1.Pod).Spec.NodeName}
 				}).Build()
-			rm := &controller.ResourceManager{Client: kube, RawClient: raw, Recorder: record.NewFakeRecorder(20)}
-			options := Options{WaitForEBSVolumeRelease: true, DrainingPodsRequeue: time.Second}
+			rm := &controller.ResourceManager{Client: kube, RawClient: raw, Recorder: record.NewFakeRecorder(20), CloudProvider: aws.NewGenericCloudProvider(nil, nil)}
+			options := Options{DrainingPodsRequeue: time.Second}
 			run := func() error {
 				// Fetch persisted state and reconstruct the reconciler every time.
 				require.NoError(t, kube.Get(ctx, client.ObjectKeyFromObject(child), child))
@@ -130,6 +132,7 @@ func TestDeletingNodeRechecksSourceIdentity(t *testing.T) {
 				},
 			}
 			child := &v1.CycleNodeStatus{
+				Spec: v1.CycleNodeStatusSpec{CycleSettings: v1.CycleSettings{WaitForVolumeRelease: true}},
 				Status: v1.CycleNodeStatusStatus{
 					Phase:       v1.CycleNodeStatusDeletingNode,
 					CurrentNode: v1.CycleNodeRequestNode{Name: node.Name, ProviderID: "aws:///region/i-old"},
@@ -137,7 +140,7 @@ func TestDeletingNodeRechecksSourceIdentity(t *testing.T) {
 			}
 			raw := kubernetesfake.NewSimpleClientset(node)
 			transition := NewCycleNodeStatusTransitioner(child, &controller.ResourceManager{RawClient: raw},
-				Options{WaitForEBSVolumeRelease: true})
+				Options{})
 			_, err := transition.Run()
 			require.ErrorContains(t, err, "volume release cannot be verified")
 			_, err = raw.CoreV1().Nodes().Get(context.Background(), node.Name, metav1.GetOptions{})

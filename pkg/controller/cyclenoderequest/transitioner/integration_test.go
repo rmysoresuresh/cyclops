@@ -1,6 +1,7 @@
 package transitioner
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/kubernetes"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
@@ -385,6 +387,10 @@ func (m *mockCloudProviderAlwaysFails) TerminateInstance(providerID string) erro
 	return m.error
 }
 
+func (m *mockCloudProviderAlwaysFails) VolumesReleased(context.Context, *corev1.Node, kubernetes.Interface) (bool, error) {
+	return false, m.error
+}
+
 func (m *mockCloudProviderAlwaysFails) Name() string {
 	return "mock-aws-failing"
 }
@@ -411,6 +417,10 @@ func (m *mockCloudProviderWithTransientErrors) InstancesExist(providerIDs []stri
 
 func (m *mockCloudProviderWithTransientErrors) TerminateInstance(providerID string) error {
 	return nil
+}
+
+func (m *mockCloudProviderWithTransientErrors) VolumesReleased(context.Context, *corev1.Node, kubernetes.Interface) (bool, error) {
+	return true, nil
 }
 
 func (m *mockCloudProviderWithTransientErrors) Name() string {
